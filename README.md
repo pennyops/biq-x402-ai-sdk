@@ -1,5 +1,7 @@
 # biq-x402-ai-sdk
 
+[![test](https://github.com/pennyops/biq-x402-ai-sdk/actions/workflows/test.yml/badge.svg)](https://github.com/pennyops/biq-x402-ai-sdk/actions/workflows/test.yml)
+
 Vercel AI SDK tools that pay for live market data from the [Blockchain IQ x402 API](https://www.blockchainiq.co/api/x402/v1), one USDC micro-payment per call on Base. No API key or account: the agent's wallet pays when it calls a tool.
 
 | Tool | Endpoint | Price |

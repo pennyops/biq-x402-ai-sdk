@@ -1,0 +1,46 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { makeSelector, loadPrivateKey, createBiqClient, BiqError } from "../src/client.mjs";
+
+const USDC = "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913";
+const opt = (amount, network = "eip155:8453", asset = USDC) => ({ scheme: "exact", network, amount, asset, payTo: "0x617dA9383fbA67e86137BC4924b8b7E400fB7C9e" });
+
+test("selector picks Base USDC under the cap", () => {
+  const sel = makeSelector(50000);
+  assert.equal(sel(2, [opt("10000", "eip155:137"), opt("10000")]).network, "eip155:8453");
+});
+
+test("selector refuses a price over the cap", () => {
+  assert.throws(() => makeSelector(10000)(2, [opt("250000")]), (e) => e instanceof BiqError && e.code === "OVER_CAP");
+});
+
+test("selector refuses when Base USDC is not offered", () => {
+  assert.throws(() => makeSelector(10000)(2, [opt("10000", "solana:x", "EPj")]), (e) => e.code === "NO_BASE_USDC");
+});
+
+test("loadPrivateKey validates input", () => {
+  assert.throws(() => loadPrivateKey({}), (e) => e.code === "NO_KEY");
+  assert.throws(() => loadPrivateKey({ BIQ_PRIVATE_KEY: "abc" }), (e) => e.code === "BAD_KEY");
+  assert.match(loadPrivateKey({ BIQ_PRIVATE_KEY: "11".repeat(32) }), /^0x1{64}$/);
+});
+
+test("free sample call needs no key and parses JSON", async () => {
+  const fake = async () => new Response(JSON.stringify({ ok: 1 }), { status: 200 });
+  const c = createBiqClient({ fetchImpl: fake });
+  assert.deepEqual((await c.sample()).data, { ok: 1 });
+});
+
+test("paid call without a key fails clearly", async () => {
+  const c = createBiqClient({ fetchImpl: async () => new Response("{}") });
+  await assert.rejects(c.brief(), (e) => e.code === "NO_KEY");
+});
+
+test("503 is reported as not charged", async () => {
+  const c = createBiqClient({ fetchImpl: async () => new Response("{}", { status: 503 }) });
+  await assert.rejects(c.sample(), (e) => e.code === "UNAVAILABLE");
+});
+
+test("network errors are wrapped", async () => {
+  const c = createBiqClient({ fetchImpl: async () => { throw new Error("ECONNRESET"); } });
+  await assert.rejects(c.sample(), (e) => e.code === "NETWORK");
+});

@@ -7,6 +7,11 @@ Vercel AI SDK tools that pay for live market data from the [Blockchain IQ x402 A
 | `marketBrief` | `/brief`: BTC, ETH, SOL, XRP prices and 24h/7d/30d moves, events in the next 48h, risk flags | $0.01 |
 | `eventCalendar` | `/calendar`: market-moving events for the next 90 days | $0.03 |
 | `macroIndicators` | `/macro`: US growth, inflation, jobs, rates, oil, gold, silver | $0.05 |
+| `preTradeCheck` | `/brief` (+ `/calendar` if `horizonHours` > 48): a **CLEAR / REDUCE SIZE / WAIT** verdict with reasons before a trade | $0.01 / $0.04 |
+
+### preTradeCheck: look before the agent trades
+
+Give a trading agent this tool and tell it to call it before any order. It takes `{ asset, horizonHours }` and returns WAIT if a high-importance event (FOMC, CPI, GDP, ECB/BoJ, large unlock) is within 12 hours or was released in the last hour, REDUCE SIZE if one falls inside the holding horizon or the asset moved 8%+ in 24h, and CLEAR otherwise. Every reason is listed, with event times in ET and hours away. The rules are a pure, unit-tested function (`src/verdict.mjs`, including EST/EDT handling), so the model gets a deterministic answer instead of improvising one. A live run (ETH, 72h, 2026-12-23) returned WAIT because US GDP and PCE had been released 0.7h earlier, paid in Base txs `0xd424fc99...83ab` (/brief) and `0x2bd2d66f...d224` (/calendar).
 
 ## What it does about money
 
@@ -58,7 +63,8 @@ console.log(text);
 ## Files
 
 - `src/client.mjs`: x402 client with the Base USDC selector, spend cap, error codes and receipts
-- `src/aiTools.mjs`: the three AI SDK tools
+- `src/aiTools.mjs`: the four AI SDK tools
+- `src/verdict.mjs`: pre-trade verdict rules (pure function, no network)
 - `test/`: unit tests (`node --test`), offline with mocked fetch and client
 - `smoke.mjs`: live paid call
 - `examples/agent.mjs`: a full `generateText` agent loop

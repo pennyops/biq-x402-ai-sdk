@@ -5,7 +5,8 @@
   "scripts": {
     "test": "node --test test/*.test.mjs",
     "smoke": "node smoke.mjs",
-    "agent": "node examples/agent.mjs"
+    "agent": "node examples/agent.mjs",
+    "demo": "node demo.mjs"
   },
   "type": "module",
   "dependencies": {

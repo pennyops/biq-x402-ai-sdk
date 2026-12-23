@@ -34,6 +34,7 @@ git clone https://github.com/pennyops/biq-x402-ai-sdk
 cd biq-x402-ai-sdk
 npm install
 npm test                                  # offline unit tests, no wallet, no payment
+npm run demo                              # free: checks each endpoint's live 402 quote against the cap, plus an example verdict
 BIQ_PRIVATE_KEY=0xYOUR_KEY npm run smoke   # one real paid call ($0.01)
 ```
 

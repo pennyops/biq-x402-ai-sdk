@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "description": "Vercel AI SDK tools paying the Blockchain IQ x402 API in USDC on Base",
   "scripts": {
-    "test": "node --test test/",
+    "test": "node --test test/*.test.mjs",
     "smoke": "node smoke.mjs",
     "agent": "node examples/agent.mjs"
   },

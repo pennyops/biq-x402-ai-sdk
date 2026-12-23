@@ -44,3 +44,13 @@ test("network errors are wrapped", async () => {
   const c = createBiqClient({ fetchImpl: async () => { throw new Error("ECONNRESET"); } });
   await assert.rejects(c.sample(), (e) => e.code === "NETWORK");
 });
+
+test("end-to-end: a 402 quoting over the cap surfaces as OVER_CAP and nothing is signed", async () => {
+  const req = { x402Version: 2, resource: { url: "x" }, accepts: [{ ...opt("500000"), maxTimeoutSeconds: 60, extra: { name: "USD Coin", version: "2" } }] };
+  const hdr = Buffer.from(JSON.stringify(req)).toString("base64");
+  let calls = 0;
+  const fake = async () => { calls++; return new Response(JSON.stringify(req), { status: 402, headers: { "PAYMENT-REQUIRED": hdr } }); };
+  const c = createBiqClient({ privateKey: "0x" + "11".repeat(32), maxUsdcPerCall: 0.05, fetchImpl: fake });
+  await assert.rejects(c.macro(), (e) => e.code === "OVER_CAP");
+  assert.equal(calls, 1);
+});

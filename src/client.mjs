@@ -41,11 +41,15 @@ export function loadPrivateKey(env = process.env) {
 export function createBiqClient({ privateKey, maxUsdcPerCall = 0.05, fetchImpl = globalThis.fetch, base = BIQ_BASE } = {}) {
   const maxAtomic = Math.round(maxUsdcPerCall * 1e6);
   let payFetch = null;
+  let selectorError = null; // x402 wraps selector errors in a plain Error; keep ours to rethrow with its code
+  const select = makeSelector(maxAtomic);
   if (privateKey) {
     const account = privateKeyToAccount(privateKey);
     payFetch = wrapFetchWithPaymentFromConfig(fetchImpl, {
       schemes: [{ network: "eip155:8453", client: new ExactEvmScheme(account) }],
-      paymentRequirementsSelector: makeSelector(maxAtomic),
+      paymentRequirementsSelector: (v, reqs) => {
+        try { return select(v, reqs); } catch (e) { selectorError = e; throw e; }
+      },
     });
   }
   const spent = [];
@@ -55,10 +59,12 @@ export function createBiqClient({ privateKey, maxUsdcPerCall = 0.05, fetchImpl =
     const f = paid ? payFetch : fetchImpl;
     if (!f) throw new BiqError("paid call needs a privateKey", { code: "NO_KEY" });
     let res;
+    selectorError = null;
     try {
       res = await f(url, { headers: { accept: "application/json" } });
     } catch (e) {
       if (e instanceof BiqError) throw e;
+      if (selectorError) throw selectorError;
       throw new BiqError(`request failed: ${e.message}`, { code: "NETWORK" });
     }
     const text = await res.text();

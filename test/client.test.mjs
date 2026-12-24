@@ -54,3 +54,17 @@ test("end-to-end: a 402 quoting over the cap surfaces as OVER_CAP and nothing is
   await assert.rejects(c.macro(), (e) => e.code === "OVER_CAP");
   assert.equal(calls, 1);
 });
+
+test("session budget refuses a quote past maxUsdcTotal (OVER_BUDGET) and allows one within it", () => {
+  let left = 15000n, seen = null;
+  const sel = makeSelector(50000, { remaining: () => left, onQuote: (a) => { seen = a; } });
+  assert.equal(sel(2, [opt("10000")]).amount, "10000");
+  assert.equal(seen, "10000");
+  left = 5000n;
+  assert.throws(() => sel(2, [opt("10000")]), (e) => e instanceof BiqError && e.code === "OVER_BUDGET");
+});
+
+test("client starts with nothing spent", () => {
+  const c = createBiqClient({ fetchImpl: async () => new Response("{}"), maxUsdcTotal: 0.5 });
+  assert.equal(c.spentUsdc(), 0);
+});

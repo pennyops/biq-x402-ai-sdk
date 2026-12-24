@@ -18,9 +18,10 @@ Give a trading agent this tool and tell it to call it before any order. It takes
 ## What it does about money
 
 - **Spend cap per call.** `maxUsdcPerCall` (default $0.05). If the server ever quotes more, the client refuses before signing anything (`OVER_CAP`).
+- **Session budget.** `maxUsdcTotal` (default $1.00) caps what one client may spend in total. A quote that would push the session past it is refused before signing (`OVER_BUDGET`), so an agent stuck in a tool-calling loop can't drain the wallet. `client.spentUsdc()` reports settled spend.
 - **Base USDC only.** The payment selector accepts only USDC (`0x8335...2913`) on Base (`eip155:8453`) and ignores any other option.
 - **Receipts.** Every paid result carries the settlement tx hash (`paidTx`), and `client.receipts()` lists all payments made in the session.
-- **Failures never crash the agent loop.** Tools return `{ ok: false, code, error }` with one of `NO_KEY`, `BAD_KEY`, `OVER_CAP`, `NO_BASE_USDC`, `PAYMENT_REJECTED`, `UNAVAILABLE` (a 503, not charged), `NETWORK`, `HTTP`, so the model can explain what went wrong or choose another step.
+- **Failures never crash the agent loop.** Tools return `{ ok: false, code, error }` with one of `NO_KEY`, `BAD_KEY`, `OVER_CAP`, `OVER_BUDGET`, `NO_BASE_USDC`, `PAYMENT_REJECTED`, `UNAVAILABLE` (a 503, not charged), `NETWORK`, `HTTP`, so the model can explain what went wrong or choose another step.
 - **No secrets in the repo.** The key comes only from the `BIQ_PRIVATE_KEY` environment variable.
 
 Payments use the official x402 client packages (`@x402/fetch` and `@x402/evm`): an EIP-3009 USDC authorization that the facilitator settles, so the wallet needs USDC but no ETH for gas.
@@ -54,7 +55,7 @@ import { loadPrivateKey } from "./src/client.mjs";
 
 const { text } = await generateText({
   model: "openai/gpt-4.1-mini", // any AI SDK model
-  tools: biqTools({ privateKey: loadPrivateKey(), maxUsdcPerCall: 0.05 }),
+  tools: biqTools({ privateKey: loadPrivateKey(), maxUsdcPerCall: 0.05, maxUsdcTotal: 0.50 }),
   stopWhen: stepCountIs(4),
   prompt: "Check the market brief and the event calendar. Is there event risk for BTC in the next 48 hours?",
 });

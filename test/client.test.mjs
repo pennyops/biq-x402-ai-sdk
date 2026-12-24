@@ -68,3 +68,10 @@ test("client starts with nothing spent", () => {
   const c = createBiqClient({ fetchImpl: async () => new Response("{}"), maxUsdcTotal: 0.5 });
   assert.equal(c.spentUsdc(), 0);
 });
+
+test("allowPayTo refuses an unknown seller (PAYTO_NOT_ALLOWED) and accepts a listed one, case-insensitive", () => {
+  const good = makeSelector(50000, null, ["0x617da9383fba67e86137bc4924b8b7e400fb7c9e"]);
+  assert.equal(good(2, [opt("10000")]).amount, "10000");
+  const bad = makeSelector(50000, null, ["0x000000000000000000000000000000000000dEaD"]);
+  assert.throws(() => bad(2, [opt("10000")]), (e) => e instanceof BiqError && e.code === "PAYTO_NOT_ALLOWED");
+});

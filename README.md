@@ -19,7 +19,7 @@ Give a trading agent this tool and tell it to call it before any order. It takes
 
 - **Spend cap per call.** `maxUsdcPerCall` (default $0.05). If the server ever quotes more, the client refuses before signing anything (`OVER_CAP`).
 - **Session budget.** `maxUsdcTotal` (default $1.00) caps what one client may spend in total. A quote that would push the session past it is refused before signing (`OVER_BUDGET`), so an agent stuck in a tool-calling loop can't drain the wallet. `client.spentUsdc()` reports settled spend. Live check (2026-12-23, `maxUsdcTotal: 0.015`): the first `/brief` paid $0.01 (Base tx `0x46cb5bfa...18ee`), the second was refused with `OVER_BUDGET` and nothing was signed.
-- **Seller allowlist (opt-in).** `allowPayTo: ["0x617dA938...7C9e"]` (Blockchain IQ's payout wallet) refuses a quote whose `payTo` is anything else (`PAYTO_NOT_ALLOWED`), before signing.
+- **Seller allowlist (opt-in).** `allowPayTo: ["0x617dA9383fbA67e86137BC4924b8b7E400fB7C9e"]` (Blockchain IQ's payout wallet) refuses a quote whose `payTo` is anything else (`PAYTO_NOT_ALLOWED`), before signing.
 - **Base USDC only.** The payment selector accepts only USDC (`0x8335...2913`) on Base (`eip155:8453`) and ignores any other option.
 - **Receipts.** Every paid result carries the settlement tx hash (`paidTx`), and `client.receipts()` lists all payments made in the session.
 - **Failures never crash the agent loop.** Tools return `{ ok: false, code, error }` with one of `NO_KEY`, `BAD_KEY`, `OVER_CAP`, `OVER_BUDGET`, `PAYTO_NOT_ALLOWED`, `NO_BASE_USDC`, `PAYMENT_REJECTED`, `UNAVAILABLE` (a 503, not charged), `NETWORK`, `HTTP`, so the model can explain what went wrong or choose another step.
